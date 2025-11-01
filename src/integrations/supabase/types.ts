@@ -14,16 +14,398 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      application_steps: {
+        Row: {
+          created_at: string
+          external_link: string | null
+          id: string
+          program_id: string
+          step_description: string | null
+          step_no: number
+          step_title: string
+        }
+        Insert: {
+          created_at?: string
+          external_link?: string | null
+          id?: string
+          program_id: string
+          step_description?: string | null
+          step_no: number
+          step_title: string
+        }
+        Update: {
+          created_at?: string
+          external_link?: string | null
+          id?: string
+          program_id?: string
+          step_description?: string | null
+          step_no?: number
+          step_title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_steps_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "visa_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cost_of_living: {
+        Row: {
+          city: string
+          country_id: string
+          created_at: string
+          groceries: number | null
+          id: string
+          internet: number | null
+          lifestyle_score: number | null
+          rent_1br: number | null
+          safety_score: number | null
+          transport: number | null
+          weather_score: number | null
+        }
+        Insert: {
+          city: string
+          country_id: string
+          created_at?: string
+          groceries?: number | null
+          id?: string
+          internet?: number | null
+          lifestyle_score?: number | null
+          rent_1br?: number | null
+          safety_score?: number | null
+          transport?: number | null
+          weather_score?: number | null
+        }
+        Update: {
+          city?: string
+          country_id?: string
+          created_at?: string
+          groceries?: number | null
+          id?: string
+          internet?: number | null
+          lifestyle_score?: number | null
+          rent_1br?: number | null
+          safety_score?: number | null
+          transport?: number | null
+          weather_score?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cost_of_living_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      countries: {
+        Row: {
+          created_at: string
+          flag: string
+          id: string
+          iso2: string
+          name: string
+          region: string | null
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          flag: string
+          id?: string
+          iso2: string
+          name: string
+          region?: string | null
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          flag?: string
+          id?: string
+          iso2?: string
+          name?: string
+          region?: string | null
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      documents: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_order: number | null
+          document_name: string
+          id: string
+          is_required: boolean | null
+          program_id: string
+          sample_file_link: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_order?: number | null
+          document_name: string
+          id?: string
+          is_required?: boolean | null
+          program_id: string
+          sample_file_link?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_order?: number | null
+          document_name?: string
+          id?: string
+          is_required?: boolean | null
+          program_id?: string
+          sample_file_link?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "visa_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      eligibility: {
+        Row: {
+          additional_requirements: string | null
+          created_at: string
+          id: string
+          income_amount: string
+          income_currency: string | null
+          insurance: boolean | null
+          police_clearance: boolean | null
+          program_id: string
+          remote_work_proof: boolean | null
+        }
+        Insert: {
+          additional_requirements?: string | null
+          created_at?: string
+          id?: string
+          income_amount: string
+          income_currency?: string | null
+          insurance?: boolean | null
+          police_clearance?: boolean | null
+          program_id: string
+          remote_work_proof?: boolean | null
+        }
+        Update: {
+          additional_requirements?: string | null
+          created_at?: string
+          id?: string
+          income_amount?: string
+          income_currency?: string | null
+          insurance?: boolean | null
+          police_clearance?: boolean | null
+          program_id?: string
+          remote_work_proof?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eligibility_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "visa_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      faqs: {
+        Row: {
+          answer: string
+          created_at: string
+          display_order: number | null
+          id: string
+          program_id: string
+          question: string
+        }
+        Insert: {
+          answer: string
+          created_at?: string
+          display_order?: number | null
+          id?: string
+          program_id: string
+          question: string
+        }
+        Update: {
+          answer?: string
+          created_at?: string
+          display_order?: number | null
+          id?: string
+          program_id?: string
+          question?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "faqs_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "visa_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tax_rules: {
+        Row: {
+          country_id: string
+          created_at: string
+          foreign_income_tax: boolean | null
+          id: string
+          residency_rules: string | null
+          tax_notes: string | null
+        }
+        Insert: {
+          country_id: string
+          created_at?: string
+          foreign_income_tax?: boolean | null
+          id?: string
+          residency_rules?: string | null
+          tax_notes?: string | null
+        }
+        Update: {
+          country_id?: string
+          created_at?: string
+          foreign_income_tax?: boolean | null
+          id?: string
+          residency_rules?: string | null
+          tax_notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tax_rules_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      updates_log: {
+        Row: {
+          change_text: string
+          created_at: string
+          id: string
+          related_id: string | null
+          related_table: string | null
+          updated_by: string | null
+        }
+        Insert: {
+          change_text: string
+          created_at?: string
+          id?: string
+          related_id?: string | null
+          related_table?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          change_text?: string
+          created_at?: string
+          id?: string
+          related_id?: string | null
+          related_table?: string | null
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      visa_programs: {
+        Row: {
+          application_fee: string | null
+          country_id: string
+          created_at: string
+          duration: string
+          family_allowed: boolean | null
+          id: string
+          overview: string | null
+          processing_time: string | null
+          renewal: boolean | null
+          updated_at: string
+          visa_name: string
+          visa_type: string
+        }
+        Insert: {
+          application_fee?: string | null
+          country_id: string
+          created_at?: string
+          duration: string
+          family_allowed?: boolean | null
+          id?: string
+          overview?: string | null
+          processing_time?: string | null
+          renewal?: boolean | null
+          updated_at?: string
+          visa_name: string
+          visa_type: string
+        }
+        Update: {
+          application_fee?: string | null
+          country_id?: string
+          created_at?: string
+          duration?: string
+          family_allowed?: boolean | null
+          id?: string
+          overview?: string | null
+          processing_time?: string | null
+          renewal?: boolean | null
+          updated_at?: string
+          visa_name?: string
+          visa_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visa_programs_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +532,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
