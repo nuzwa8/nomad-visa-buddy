@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Input } from "@/components/ui/input";
@@ -8,123 +9,58 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Search, Filter, ArrowRight, DollarSign, Clock, Users } from "lucide-react";
 
-const allCountries = [
-  {
-    code: "PT",
-    flag: "🇵🇹",
-    name: "Portugal",
-    income: "$2,800/mo",
-    processing: "60-120 days",
-    slug: "portugal",
-    familyFriendly: true,
-    fastApproval: false,
-    lowIncome: false,
-  },
-  {
-    code: "ES",
-    flag: "🇪🇸",
-    name: "Spain",
-    income: "$2,400/mo",
-    processing: "90-180 days",
-    slug: "spain",
-    familyFriendly: true,
-    fastApproval: false,
-    lowIncome: false,
-  },
-  {
-    code: "AE",
-    flag: "🇦🇪",
-    name: "UAE",
-    income: "$3,500/mo",
-    processing: "30-60 days",
-    slug: "uae",
-    familyFriendly: false,
-    fastApproval: true,
-    lowIncome: false,
-  },
-  {
-    code: "MY",
-    flag: "🇲🇾",
-    name: "Malaysia",
-    income: "Proof of funds",
-    processing: "14-30 days",
-    slug: "malaysia",
-    familyFriendly: true,
-    fastApproval: true,
-    lowIncome: true,
-  },
-  {
-    code: "GE",
-    flag: "🇬🇪",
-    name: "Georgia",
-    income: "$2,000/mo",
-    processing: "30-45 days",
-    slug: "georgia",
-    familyFriendly: false,
-    fastApproval: true,
-    lowIncome: true,
-  },
-  {
-    code: "EE",
-    flag: "🇪🇪",
-    name: "Estonia",
-    income: "$3,000/mo",
-    processing: "30-60 days",
-    slug: "estonia",
-    familyFriendly: true,
-    fastApproval: true,
-    lowIncome: false,
-  },
-  {
-    code: "CR",
-    flag: "🇨🇷",
-    name: "Costa Rica",
-    income: "$3,000/mo",
-    processing: "90-120 days",
-    slug: "costa-rica",
-    familyFriendly: true,
-    fastApproval: false,
-    lowIncome: false,
-  },
-  {
-    code: "MX",
-    flag: "🇲🇽",
-    name: "Mexico",
-    income: "$1,600/mo",
-    processing: "30-45 days",
-    slug: "mexico",
-    familyFriendly: true,
-    fastApproval: true,
-    lowIncome: true,
-  },
-  {
-    code: "TH",
-    flag: "🇹🇭",
-    name: "Thailand",
-    income: "$2,500/mo",
-    processing: "60-90 days",
-    slug: "thailand",
-    familyFriendly: false,
-    fastApproval: false,
-    lowIncome: false,
-  },
-];
+interface CountryData {
+  id: string;
+  name: string;
+  iso2: string;
+  flag: string;
+  slug: string;
+  visa_programs: Array<{
+    processing_time: string;
+    family_allowed: boolean;
+    eligibility: Array<{
+      income_amount: string;
+    }>;
+  }>;
+}
 
 const Countries = () => {
   const [searchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
+  const [countries, setCountries] = useState<CountryData[]>([]);
   const [filters, setFilters] = useState({
     familyFriendly: false,
     lowIncome: false,
     fastApproval: false,
   });
 
-  const filteredCountries = allCountries.filter((country) => {
+  useEffect(() => {
+    fetchCountries();
+  }, []);
+
+  const fetchCountries = async () => {
+    const { data } = await supabase
+      .from("countries")
+      .select(`
+        *,
+        visa_programs(
+          processing_time,
+          family_allowed,
+          eligibility(income_amount)
+        )
+      `)
+      .order("name");
+    
+    if (data) setCountries(data);
+  };
+
+  const filteredCountries = countries.filter((country) => {
     const matchesSearch = country.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const program = country.visa_programs[0];
+    const isFastApproval = program?.processing_time?.includes("14-30") || program?.processing_time?.includes("30-45") || program?.processing_time?.includes("30-60");
     const matchesFilters = 
-      (!filters.familyFriendly || country.familyFriendly) &&
-      (!filters.lowIncome || country.lowIncome) &&
-      (!filters.fastApproval || country.fastApproval);
+      (!filters.familyFriendly || program?.family_allowed) &&
+      (!filters.fastApproval || isFastApproval);
     
     return matchesSearch && matchesFilters;
   });
@@ -199,53 +135,51 @@ const Countries = () => {
             </div>
 
             <div className="grid grid-cols-1 gap-4">
-              {filteredCountries.map((country) => (
-                <Card 
-                  key={country.code}
-                  className="group hover:shadow-card-hover transition-all duration-300"
-                >
-                  <CardContent className="p-6">
-                    <div className="flex flex-col md:flex-row md:items-center gap-6">
-                      <div className="flex items-center gap-4 flex-1">
-                        <span className="text-5xl">{country.flag}</span>
-                        <div>
-                          <h3 className="text-xl font-semibold mb-1">{country.name}</h3>
-                          <div className="flex flex-wrap gap-2">
-                            {country.familyFriendly && (
-                              <Badge variant="secondary" className="text-xs">
-                                Family Friendly
-                              </Badge>
-                            )}
-                            {country.fastApproval && (
-                              <Badge variant="secondary" className="text-xs">
-                                Fast Approval
-                              </Badge>
-                            )}
+              {filteredCountries.map((country) => {
+                const program = country.visa_programs[0];
+                return (
+                  <Card 
+                    key={country.id}
+                    className="group hover:shadow-card-hover transition-all duration-300"
+                  >
+                    <CardContent className="p-6">
+                      <div className="flex flex-col md:flex-row md:items-center gap-6">
+                        <div className="flex items-center gap-4 flex-1">
+                          <span className="text-5xl">{country.flag}</span>
+                          <div>
+                            <h3 className="text-xl font-semibold mb-1">{country.name}</h3>
+                            <div className="flex flex-wrap gap-2">
+                              {program?.family_allowed && (
+                                <Badge variant="secondary" className="text-xs">
+                                  Family Friendly
+                                </Badge>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      <div className="flex items-center gap-8 text-sm">
-                        <div>
-                          <p className="text-muted-foreground mb-1">Income Requirement</p>
-                          <p className="font-semibold">{country.income}</p>
+                        <div className="flex items-center gap-8 text-sm">
+                          <div>
+                            <p className="text-muted-foreground mb-1">Income Requirement</p>
+                            <p className="font-semibold">{program?.eligibility[0]?.income_amount || "N/A"}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground mb-1">Processing Time</p>
+                            <p className="font-semibold">{program?.processing_time || "N/A"}</p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-muted-foreground mb-1">Processing Time</p>
-                          <p className="font-semibold">{country.processing}</p>
-                        </div>
-                      </div>
 
-                      <Button variant="default" asChild>
-                        <Link to={`/country/${country.slug}`}>
-                          View Guide
-                          <ArrowRight className="h-4 w-4 ml-2" />
-                        </Link>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                        <Button variant="default" asChild>
+                          <Link to={`/country/${country.slug}`}>
+                            View Guide
+                            <ArrowRight className="h-4 w-4 ml-2" />
+                          </Link>
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           </div>
         </section>
