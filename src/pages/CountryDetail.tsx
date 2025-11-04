@@ -1,10 +1,13 @@
 import { useParams, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Loader2 } from "lucide-react";
 import { 
   DollarSign, 
   Clock, 
@@ -16,39 +19,138 @@ import {
   Download
 } from "lucide-react";
 
-// Mock data - in real app this would come from a database
-const countryData: Record<string, any> = {
-  portugal: {
-    code: "PT",
-    flag: "🇵🇹",
-    name: "Portugal",
-    program: "Digital Nomad Visa",
-    income: "$2,800/mo",
-    processing: "60-120 days",
-    fee: "€90",
-    duration: "1 year",
-    familyAllowed: true,
-    renewable: true,
-    officialUrl: "https://www.vistos.mne.gov.pt/en/",
-  },
-  spain: {
-    code: "ES",
-    flag: "🇪🇸",
-    name: "Spain",
-    program: "Digital Nomad Visa",
-    income: "$2,400/mo",
-    processing: "90-180 days",
-    fee: "€80",
-    duration: "1 year",
-    familyAllowed: true,
-    renewable: true,
-    officialUrl: "https://www.exteriores.gob.es/",
-  },
-};
+interface CountryData {
+  id: string;
+  name: string;
+  flag: string;
+  iso2: string;
+  region: string;
+  slug: string;
+  visa_programs: Array<{
+    id: string;
+    visa_name: string;
+    visa_type: string;
+    duration: string;
+    renewal: boolean;
+    family_allowed: boolean;
+    processing_time: string;
+    application_fee: string;
+    overview: string;
+  }>;
+  eligibility: Array<{
+    income_amount: string;
+    income_currency: string;
+    remote_work_proof: boolean;
+    insurance: boolean;
+    police_clearance: boolean;
+    additional_requirements: string;
+  }>;
+  documents: Array<{
+    document_name: string;
+    description: string;
+    is_required: boolean;
+    display_order: number;
+  }>;
+  application_steps: Array<{
+    step_no: number;
+    step_title: string;
+    step_description: string;
+    external_link: string;
+  }>;
+  faqs: Array<{
+    question: string;
+    answer: string;
+    display_order: number;
+  }>;
+}
 
 const CountryDetail = () => {
   const { slug } = useParams<{ slug: string }>();
-  const country = countryData[slug || ""] || countryData.portugal;
+  const [country, setCountry] = useState<CountryData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCountryData = async () => {
+      if (!slug) return;
+
+      const { data: countryData, error: countryError } = await supabase
+        .from("countries")
+        .select("*")
+        .eq("slug", slug)
+        .single();
+
+      if (countryError || !countryData) {
+        setLoading(false);
+        return;
+      }
+
+      const { data: programs } = await supabase
+        .from("visa_programs")
+        .select("*")
+        .eq("country_id", countryData.id);
+
+      const programId = programs?.[0]?.id;
+
+      let eligibility = [];
+      let documents = [];
+      let steps = [];
+      let faqs = [];
+
+      if (programId) {
+        const [eligibilityRes, documentsRes, stepsRes, faqsRes] = await Promise.all([
+          supabase.from("eligibility").select("*").eq("program_id", programId),
+          supabase.from("documents").select("*").eq("program_id", programId).order("display_order"),
+          supabase.from("application_steps").select("*").eq("program_id", programId).order("step_no"),
+          supabase.from("faqs").select("*").eq("program_id", programId).order("display_order"),
+        ]);
+
+        eligibility = eligibilityRes.data || [];
+        documents = documentsRes.data || [];
+        steps = stepsRes.data || [];
+        faqs = faqsRes.data || [];
+      }
+
+      setCountry({
+        ...countryData,
+        visa_programs: programs || [],
+        eligibility,
+        documents,
+        application_steps: steps,
+        faqs,
+      });
+      setLoading(false);
+    };
+
+    fetchCountryData();
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!country || !country.visa_programs[0]) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Header />
+        <main className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <h1 className="text-3xl font-bold mb-4">Country Not Found</h1>
+            <Button asChild>
+              <Link to="/countries">Browse Countries</Link>
+            </Button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  const program = country.visa_programs[0];
+  const eligibility = country.eligibility[0];
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -62,17 +164,19 @@ const CountryDetail = () => {
               <span className="text-6xl">{country.flag}</span>
               <div>
                 <h1 className="text-4xl md:text-5xl font-bold mb-2">{country.name}</h1>
-                <p className="text-xl text-muted-foreground">{country.program}</p>
+                <p className="text-xl text-muted-foreground">{program.visa_name}</p>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <Button variant="hero" size="lg" asChild>
-                <a href={country.officialUrl} target="_blank" rel="noopener noreferrer">
-                  Start Application
-                  <ExternalLink className="h-4 w-4 ml-2" />
-                </a>
-              </Button>
+              {country.application_steps[0]?.external_link && (
+                <Button variant="hero" size="lg" asChild>
+                  <a href={country.application_steps[0].external_link} target="_blank" rel="noopener noreferrer">
+                    Start Application
+                    <ExternalLink className="h-4 w-4 ml-2" />
+                  </a>
+                </Button>
+              )}
               <Button variant="outline" size="lg">
                 <Download className="h-4 w-4 mr-2" />
                 Download Checklist
@@ -85,41 +189,49 @@ const CountryDetail = () => {
         <section className="py-12">
           <div className="container">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <DollarSign className="h-5 w-5 text-primary" />
-                    Income Requirement
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-2xl font-bold">{country.income}</p>
-                </CardContent>
-              </Card>
+              {eligibility && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <DollarSign className="h-5 w-5 text-primary" />
+                      Income Requirement
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-2xl font-bold">
+                      {eligibility.income_amount} {eligibility.income_currency || "USD"}
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <Clock className="h-5 w-5 text-primary" />
-                    Processing Time
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-2xl font-bold">{country.processing}</p>
-                </CardContent>
-              </Card>
+              {program.processing_time && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <Clock className="h-5 w-5 text-primary" />
+                      Processing Time
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-2xl font-bold">{program.processing_time}</p>
+                  </CardContent>
+                </Card>
+              )}
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <FileText className="h-5 w-5 text-primary" />
-                    Application Fee
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-2xl font-bold">{country.fee}</p>
-                </CardContent>
-              </Card>
+              {program.application_fee && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <FileText className="h-5 w-5 text-primary" />
+                      Application Fee
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-2xl font-bold">{program.application_fee}</p>
+                  </CardContent>
+                </Card>
+              )}
 
               <Card>
                 <CardHeader>
@@ -129,7 +241,7 @@ const CountryDetail = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-2xl font-bold">{country.duration}</p>
+                  <p className="text-2xl font-bold">{program.duration}</p>
                 </CardContent>
               </Card>
 
@@ -141,7 +253,7 @@ const CountryDetail = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-2xl font-bold">{country.familyAllowed ? "Yes" : "No"}</p>
+                  <p className="text-2xl font-bold">{program.family_allowed ? "Yes" : "No"}</p>
                 </CardContent>
               </Card>
 
@@ -153,7 +265,7 @@ const CountryDetail = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-2xl font-bold">{country.renewable ? "Yes" : "No"}</p>
+                  <p className="text-2xl font-bold">{program.renewal ? "Yes" : "No"}</p>
                 </CardContent>
               </Card>
             </div>
@@ -175,9 +287,7 @@ const CountryDetail = () => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <p className="text-muted-foreground">
-                      The {country.name} Digital Nomad Visa allows remote workers, freelancers, and digital 
-                      entrepreneurs to live and work in {country.name} while maintaining employment or business 
-                      activities with clients or companies outside the country.
+                      {program.overview || `The ${country.name} ${program.visa_name} allows remote workers, freelancers, and digital entrepreneurs to live and work in ${country.name} while maintaining employment or business activities with clients or companies outside the country.`}
                     </p>
                     <div className="space-y-2">
                       <h4 className="font-semibold flex items-center gap-2">
@@ -186,9 +296,9 @@ const CountryDetail = () => {
                       </h4>
                       <ul className="list-disc list-inside space-y-1 text-muted-foreground ml-7">
                         <li>Legal residency in {country.name}</li>
-                        <li>Access to Schengen Area (if applicable)</li>
-                        <li>Possibility to bring family members</li>
-                        <li>Renewable after initial period</li>
+                        <li>Visa duration: {program.duration}</li>
+                        {program.family_allowed && <li>Possibility to bring family members</li>}
+                        {program.renewal && <li>Renewable after initial period</li>}
                       </ul>
                     </div>
                   </CardContent>
@@ -201,44 +311,65 @@ const CountryDetail = () => {
                     <CardTitle>Eligibility Criteria</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="space-y-3">
-                      <div className="flex items-start gap-3">
-                        <CheckCircle2 className="h-5 w-5 text-success mt-0.5" />
-                        <div>
-                          <p className="font-medium">Remote Work or Business</p>
-                          <p className="text-sm text-muted-foreground">
-                            Must have remote employment or own a business that operates primarily outside {country.name}
-                          </p>
+                    {eligibility ? (
+                      <div className="space-y-3">
+                        {eligibility.remote_work_proof && (
+                          <div className="flex items-start gap-3">
+                            <CheckCircle2 className="h-5 w-5 text-success mt-0.5" />
+                            <div>
+                              <p className="font-medium">Remote Work Proof Required</p>
+                              <p className="text-sm text-muted-foreground">
+                                Must provide proof of remote employment or business
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                        <div className="flex items-start gap-3">
+                          <CheckCircle2 className="h-5 w-5 text-success mt-0.5" />
+                          <div>
+                            <p className="font-medium">Minimum Income</p>
+                            <p className="text-sm text-muted-foreground">
+                              {eligibility.income_amount} {eligibility.income_currency || "USD"} per month
+                            </p>
+                          </div>
                         </div>
+                        {eligibility.insurance && (
+                          <div className="flex items-start gap-3">
+                            <CheckCircle2 className="h-5 w-5 text-success mt-0.5" />
+                            <div>
+                              <p className="font-medium">Health Insurance</p>
+                              <p className="text-sm text-muted-foreground">
+                                Valid international health insurance coverage required
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                        {eligibility.police_clearance && (
+                          <div className="flex items-start gap-3">
+                            <CheckCircle2 className="h-5 w-5 text-success mt-0.5" />
+                            <div>
+                              <p className="font-medium">Police Clearance</p>
+                              <p className="text-sm text-muted-foreground">
+                                Criminal background check required
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                        {eligibility.additional_requirements && (
+                          <div className="flex items-start gap-3">
+                            <CheckCircle2 className="h-5 w-5 text-success mt-0.5" />
+                            <div>
+                              <p className="font-medium">Additional Requirements</p>
+                              <p className="text-sm text-muted-foreground">
+                                {eligibility.additional_requirements}
+                              </p>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                      <div className="flex items-start gap-3">
-                        <CheckCircle2 className="h-5 w-5 text-success mt-0.5" />
-                        <div>
-                          <p className="font-medium">Minimum Income</p>
-                          <p className="text-sm text-muted-foreground">
-                            Proof of stable income of at least {country.income}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-3">
-                        <CheckCircle2 className="h-5 w-5 text-success mt-0.5" />
-                        <div>
-                          <p className="font-medium">Health Insurance</p>
-                          <p className="text-sm text-muted-foreground">
-                            Valid international health insurance coverage
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-3">
-                        <CheckCircle2 className="h-5 w-5 text-success mt-0.5" />
-                        <div>
-                          <p className="font-medium">Clean Criminal Record</p>
-                          <p className="text-sm text-muted-foreground">
-                            No serious criminal convictions
-                          </p>
-                        </div>
-                      </div>
-                    </div>
+                    ) : (
+                      <p className="text-muted-foreground">No eligibility information available.</p>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -246,26 +377,40 @@ const CountryDetail = () => {
               <TabsContent value="requirements" className="space-y-6">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Application Requirements</CardTitle>
+                    <CardTitle>Application Steps</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ul className="space-y-3">
-                      {[
-                        "Valid passport (at least 6 months validity)",
-                        "Proof of remote employment or business ownership",
-                        "Bank statements showing minimum income",
-                        "Health insurance certificate",
-                        "Criminal background check",
-                        "Proof of accommodation in " + country.name,
-                        "Completed application form",
-                        "Passport-sized photos",
-                      ].map((req, index) => (
-                        <li key={index} className="flex items-start gap-3">
-                          <CheckCircle2 className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
-                          <span>{req}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    {country.application_steps.length > 0 ? (
+                      <div className="space-y-4">
+                        {country.application_steps.map((step) => (
+                          <div key={step.step_no} className="flex items-start gap-4">
+                            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold">
+                              {step.step_no}
+                            </div>
+                            <div className="flex-1">
+                              <h4 className="font-semibold mb-1">{step.step_title}</h4>
+                              {step.step_description && (
+                                <p className="text-sm text-muted-foreground mb-2">
+                                  {step.step_description}
+                                </p>
+                              )}
+                              {step.external_link && (
+                                <a
+                                  href={step.external_link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-sm text-primary hover:underline inline-flex items-center gap-1"
+                                >
+                                  Learn more <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground">No application steps available.</p>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -276,32 +421,36 @@ const CountryDetail = () => {
                     <CardTitle>Required Documents Checklist</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <p className="text-muted-foreground">
-                      Ensure all documents are translated to English or the local language and properly notarized where required.
-                    </p>
-                    <div className="space-y-2">
-                      {[
-                        { doc: "Passport copy", required: true },
-                        { doc: "Employment contract / Business registration", required: true },
-                        { doc: "3-6 months bank statements", required: true },
-                        { doc: "Health insurance policy", required: true },
-                        { doc: "Criminal background check", required: true },
-                        { doc: "Rental agreement / Hotel booking", required: true },
-                        { doc: "Tax returns (last year)", required: false },
-                        { doc: "Marriage certificate (if applicable)", required: false },
-                      ].map((item, index) => (
-                        <div key={index} className="flex items-center justify-between p-3 rounded-lg border">
-                          <span>{item.doc}</span>
-                          <Badge variant={item.required ? "default" : "secondary"}>
-                            {item.required ? "Required" : "Optional"}
-                          </Badge>
+                    {country.documents.length > 0 ? (
+                      <>
+                        <p className="text-muted-foreground">
+                          Ensure all documents are translated to English or the local language and properly notarized where required.
+                        </p>
+                        <div className="space-y-2">
+                          {country.documents.map((doc, index) => (
+                            <div key={index} className="flex items-center justify-between p-3 rounded-lg border">
+                              <div className="flex-1">
+                                <span className="font-medium">{doc.document_name}</span>
+                                {doc.description && (
+                                  <p className="text-sm text-muted-foreground mt-1">
+                                    {doc.description}
+                                  </p>
+                                )}
+                              </div>
+                              <Badge variant={doc.is_required ? "default" : "secondary"}>
+                                {doc.is_required ? "Required" : "Optional"}
+                              </Badge>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                    <Button className="w-full" variant="outline">
-                      <Download className="h-4 w-4 mr-2" />
-                      Download Complete Checklist PDF
-                    </Button>
+                        <Button className="w-full" variant="outline">
+                          <Download className="h-4 w-4 mr-2" />
+                          Download Complete Checklist PDF
+                        </Button>
+                      </>
+                    ) : (
+                      <p className="text-muted-foreground">No document requirements available.</p>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -312,31 +461,16 @@ const CountryDetail = () => {
                     <CardTitle>Frequently Asked Questions</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    {[
-                      {
-                        q: "Can I work for local companies?",
-                        a: "No, the digital nomad visa requires you to work remotely for companies or clients outside of " + country.name + "."
-                      },
-                      {
-                        q: "Can I bring my family?",
-                        a: country.familyAllowed 
-                          ? "Yes, you can bring your spouse and dependent children. They will need to apply for dependent visas."
-                          : "Family members are generally not covered under this visa type. Check with the consulate for specific cases."
-                      },
-                      {
-                        q: "Do I need to pay local taxes?",
-                        a: "Tax obligations vary. Generally, if you stay more than 183 days per year, you may become a tax resident. Consult a tax advisor."
-                      },
-                      {
-                        q: "Can I travel to other countries?",
-                        a: "Yes, if " + country.name + " is part of the Schengen Area, you can travel freely within Schengen countries."
-                      },
-                    ].map((faq, index) => (
-                      <div key={index} className="space-y-2">
-                        <h4 className="font-semibold">{faq.q}</h4>
-                        <p className="text-muted-foreground">{faq.a}</p>
-                      </div>
-                    ))}
+                    {country.faqs.length > 0 ? (
+                      country.faqs.map((faq, index) => (
+                        <div key={index} className="space-y-2">
+                          <h4 className="font-semibold">{faq.question}</h4>
+                          <p className="text-muted-foreground">{faq.answer}</p>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-muted-foreground">No FAQs available yet.</p>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -350,12 +484,14 @@ const CountryDetail = () => {
                   Start your digital nomad journey in {country.name} today. Follow the official application process.
                 </p>
                 <div className="flex flex-wrap justify-center gap-4">
-                  <Button variant="hero" size="lg" asChild>
-                    <a href={country.officialUrl} target="_blank" rel="noopener noreferrer">
-                      Apply on Official Website
-                      <ExternalLink className="h-4 w-4 ml-2" />
-                    </a>
-                  </Button>
+                  {country.application_steps[0]?.external_link && (
+                    <Button variant="hero" size="lg" asChild>
+                      <a href={country.application_steps[0].external_link} target="_blank" rel="noopener noreferrer">
+                        Apply on Official Website
+                        <ExternalLink className="h-4 w-4 ml-2" />
+                      </a>
+                    </Button>
+                  )}
                   <Button variant="outline" size="lg" asChild>
                     <Link to="/countries">
                       Browse Other Countries
