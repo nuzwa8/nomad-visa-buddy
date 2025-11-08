@@ -7,6 +7,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import CountriesManager from "@/components/admin/CountriesManager";
 import VisaProgramsManager from "@/components/admin/VisaProgramsManager";
+import DocumentsManager from "@/components/admin/DocumentsManager";
+import ApplicationStepsManager from "@/components/admin/ApplicationStepsManager";
+import EligibilityManager from "@/components/admin/EligibilityManager";
+import FAQsManager from "@/components/admin/FAQsManager";
 import { Loader2 } from "lucide-react";
 
 const Admin = () => {
@@ -45,15 +49,31 @@ const Admin = () => {
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="countries" className="space-y-6">
-                <TabsList className="grid w-full grid-cols-2">
+                <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6">
                   <TabsTrigger value="countries">Countries</TabsTrigger>
-                  <TabsTrigger value="programs">Visa Programs</TabsTrigger>
+                  <TabsTrigger value="programs">Programs</TabsTrigger>
+                  <TabsTrigger value="documents">Documents</TabsTrigger>
+                  <TabsTrigger value="steps">Steps</TabsTrigger>
+                  <TabsTrigger value="eligibility">Eligibility</TabsTrigger>
+                  <TabsTrigger value="faqs">FAQs</TabsTrigger>
                 </TabsList>
                 <TabsContent value="countries">
                   <CountriesManager />
                 </TabsContent>
                 <TabsContent value="programs">
                   <VisaProgramsManager />
+                </TabsContent>
+                <TabsContent value="documents">
+                  <DocumentsManager />
+                </TabsContent>
+                <TabsContent value="steps">
+                  <ApplicationStepsManager />
+                </TabsContent>
+                <TabsContent value="eligibility">
+                  <EligibilityManager />
+                </TabsContent>
+                <TabsContent value="faqs">
+                  <FAQsManager />
                 </TabsContent>
               </Tabs>
             </CardContent>
