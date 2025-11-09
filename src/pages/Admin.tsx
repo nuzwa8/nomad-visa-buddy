@@ -11,6 +11,8 @@ import DocumentsManager from "@/components/admin/DocumentsManager";
 import ApplicationStepsManager from "@/components/admin/ApplicationStepsManager";
 import EligibilityManager from "@/components/admin/EligibilityManager";
 import FAQsManager from "@/components/admin/FAQsManager";
+import CostOfLivingManager from "@/components/admin/CostOfLivingManager";
+import TaxRulesManager from "@/components/admin/TaxRulesManager";
 import { Loader2 } from "lucide-react";
 
 const Admin = () => {
@@ -49,13 +51,15 @@ const Admin = () => {
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="countries" className="space-y-6">
-                <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6">
+                <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-8 h-auto gap-1">
                   <TabsTrigger value="countries">Countries</TabsTrigger>
                   <TabsTrigger value="programs">Programs</TabsTrigger>
                   <TabsTrigger value="documents">Documents</TabsTrigger>
                   <TabsTrigger value="steps">Steps</TabsTrigger>
                   <TabsTrigger value="eligibility">Eligibility</TabsTrigger>
                   <TabsTrigger value="faqs">FAQs</TabsTrigger>
+                  <TabsTrigger value="cost">Cost of Living</TabsTrigger>
+                  <TabsTrigger value="tax">Tax Rules</TabsTrigger>
                 </TabsList>
                 <TabsContent value="countries">
                   <CountriesManager />
@@ -74,6 +78,12 @@ const Admin = () => {
                 </TabsContent>
                 <TabsContent value="faqs">
                   <FAQsManager />
+                </TabsContent>
+                <TabsContent value="cost">
+                  <CostOfLivingManager />
+                </TabsContent>
+                <TabsContent value="tax">
+                  <TaxRulesManager />
                 </TabsContent>
               </Tabs>
             </CardContent>

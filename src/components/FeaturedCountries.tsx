@@ -1,60 +1,45 @@
+import { useState, useEffect } from "react";
 import { Card, CardContent } from "./ui/card";
 import { Button } from "./ui/button";
 import { ArrowRight, Clock, DollarSign } from "lucide-react";
 import { Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 
-const countries = [
-  {
-    code: "PT",
-    flag: "🇵🇹",
-    name: "Portugal",
-    income: "$2,800/mo",
-    processing: "60-120 days",
-    slug: "portugal",
-  },
-  {
-    code: "ES",
-    flag: "🇪🇸",
-    name: "Spain",
-    income: "$2,400/mo",
-    processing: "90-180 days",
-    slug: "spain",
-  },
-  {
-    code: "AE",
-    flag: "🇦🇪",
-    name: "UAE",
-    income: "$3,500/mo",
-    processing: "30-60 days",
-    slug: "uae",
-  },
-  {
-    code: "MY",
-    flag: "🇲🇾",
-    name: "Malaysia",
-    income: "Proof of funds",
-    processing: "14-30 days",
-    slug: "malaysia",
-  },
-  {
-    code: "GE",
-    flag: "🇬🇪",
-    name: "Georgia",
-    income: "$2,000/mo",
-    processing: "30-45 days",
-    slug: "georgia",
-  },
-  {
-    code: "EE",
-    flag: "🇪🇪",
-    name: "Estonia",
-    income: "$3,000/mo",
-    processing: "30-60 days",
-    slug: "estonia",
-  },
-];
+interface FeaturedCountry {
+  id: string;
+  name: string;
+  flag: string;
+  slug: string;
+  visa_programs: Array<{
+    processing_time: string;
+    eligibility: Array<{
+      income_amount: string;
+    }>;
+  }>;
+}
 
 const FeaturedCountries = () => {
+  const [countries, setCountries] = useState<FeaturedCountry[]>([]);
+
+  useEffect(() => {
+    const fetchFeaturedCountries = async () => {
+      const { data } = await supabase
+        .from("countries")
+        .select(`
+          *,
+          visa_programs(
+            processing_time,
+            eligibility(income_amount)
+          )
+        `)
+        .order("name")
+        .limit(6);
+
+      if (data) setCountries(data);
+    };
+
+    fetchFeaturedCountries();
+  }, []);
   return (
     <section id="countries" className="py-20">
       <div className="container">
@@ -66,48 +51,51 @@ const FeaturedCountries = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {countries.map((country) => (
-            <Card 
-              key={country.code} 
-              className="group hover:shadow-card-hover transition-all duration-300 hover:-translate-y-1 cursor-pointer"
-            >
-              <CardContent className="p-6 space-y-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="text-4xl">{country.flag}</span>
-                    <div>
-                      <h3 className="font-semibold text-lg">{country.name}</h3>
-                      <p className="text-xs text-muted-foreground">Digital Nomad Visa</p>
+          {countries.map((country) => {
+            const program = country.visa_programs[0];
+            return (
+              <Card 
+                key={country.id} 
+                className="group hover:shadow-card-hover transition-all duration-300 hover:-translate-y-1 cursor-pointer"
+              >
+                <CardContent className="p-6 space-y-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                      <span className="text-4xl">{country.flag}</span>
+                      <div>
+                        <h3 className="font-semibold text-lg">{country.name}</h3>
+                        <p className="text-xs text-muted-foreground">Digital Nomad Visa</p>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm">
-                    <DollarSign className="h-4 w-4 text-primary" />
-                    <span className="text-muted-foreground">Income:</span>
-                    <span className="font-medium">{country.income}</span>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm">
+                      <DollarSign className="h-4 w-4 text-primary" />
+                      <span className="text-muted-foreground">Income:</span>
+                      <span className="font-medium">{program?.eligibility?.[0]?.income_amount || "N/A"}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm">
+                      <Clock className="h-4 w-4 text-primary" />
+                      <span className="text-muted-foreground">Processing:</span>
+                      <span className="font-medium">{program?.processing_time || "N/A"}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 text-sm">
-                    <Clock className="h-4 w-4 text-primary" />
-                    <span className="text-muted-foreground">Processing:</span>
-                    <span className="font-medium">{country.processing}</span>
-                  </div>
-                </div>
 
-                <Button 
-                  variant="outline" 
-                  className="w-full group-hover:bg-primary group-hover:text-primary-foreground"
-                  asChild
-                >
-                  <Link to={`/country/${country.slug}`}>
-                    View Guide
-                    <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+                  <Button 
+                    variant="outline" 
+                    className="w-full group-hover:bg-primary group-hover:text-primary-foreground"
+                    asChild
+                  >
+                    <Link to={`/country/${country.slug}`}>
+                      View Guide
+                      <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                    </Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
 
         <div className="text-center mt-12">
