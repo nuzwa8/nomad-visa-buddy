@@ -19,7 +19,7 @@ interface CountryData {
     processing_time: string;
     family_allowed: boolean;
     eligibility: Array<{
-      income_amount: string;
+      income_min_amount: string;
     }>;
   }>;
 }
@@ -46,7 +46,7 @@ const Countries = () => {
         visa_programs(
           processing_time,
           family_allowed,
-          eligibility(income_amount)
+          eligibility(income_min_amount)
         )
       `)
       .order("name");
@@ -161,7 +161,7 @@ const Countries = () => {
                         <div className="flex items-center gap-8 text-sm">
                           <div>
                             <p className="text-muted-foreground mb-1">Income Requirement</p>
-                            <p className="font-semibold">{program?.eligibility[0]?.income_amount || "N/A"}</p>
+                            <p className="font-semibold">{program?.eligibility[0]?.income_min_amount || "N/A"}</p>
                           </div>
                           <div>
                             <p className="text-muted-foreground mb-1">Processing Time</p>

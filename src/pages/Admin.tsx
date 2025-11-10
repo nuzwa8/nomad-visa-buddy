@@ -13,6 +13,7 @@ import EligibilityManager from "@/components/admin/EligibilityManager";
 import FAQsManager from "@/components/admin/FAQsManager";
 import CostOfLivingManager from "@/components/admin/CostOfLivingManager";
 import TaxRulesManager from "@/components/admin/TaxRulesManager";
+import BulkImportManager from "@/components/admin/BulkImportManager";
 import { Loader2 } from "lucide-react";
 
 const Admin = () => {
@@ -51,7 +52,7 @@ const Admin = () => {
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="countries" className="space-y-6">
-                <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-8 h-auto gap-1">
+                <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-9 h-auto gap-1">
                   <TabsTrigger value="countries">Countries</TabsTrigger>
                   <TabsTrigger value="programs">Programs</TabsTrigger>
                   <TabsTrigger value="documents">Documents</TabsTrigger>
@@ -60,6 +61,7 @@ const Admin = () => {
                   <TabsTrigger value="faqs">FAQs</TabsTrigger>
                   <TabsTrigger value="cost">Cost of Living</TabsTrigger>
                   <TabsTrigger value="tax">Tax Rules</TabsTrigger>
+                  <TabsTrigger value="bulk">Bulk Import</TabsTrigger>
                 </TabsList>
                 <TabsContent value="countries">
                   <CountriesManager />
@@ -84,6 +86,9 @@ const Admin = () => {
                 </TabsContent>
                 <TabsContent value="tax">
                   <TaxRulesManager />
+                </TabsContent>
+                <TabsContent value="bulk">
+                  <BulkImportManager />
                 </TabsContent>
               </Tabs>
             </CardContent>

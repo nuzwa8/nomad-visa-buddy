@@ -57,39 +57,51 @@ export type Database = {
           city: string
           country_id: string
           created_at: string
-          groceries: number | null
+          groceries_usd: number | null
+          healthcare_usd: number | null
           id: string
-          internet: number | null
+          internet_usd: number | null
+          last_verified_at: string | null
+          lifestyle_index_0_100: number | null
           lifestyle_score: number | null
-          rent_1br: number | null
+          rent_1br_usd: number | null
           safety_score: number | null
-          transport: number | null
+          source_url: string | null
+          transport_usd: number | null
           weather_score: number | null
         }
         Insert: {
           city: string
           country_id: string
           created_at?: string
-          groceries?: number | null
+          groceries_usd?: number | null
+          healthcare_usd?: number | null
           id?: string
-          internet?: number | null
+          internet_usd?: number | null
+          last_verified_at?: string | null
+          lifestyle_index_0_100?: number | null
           lifestyle_score?: number | null
-          rent_1br?: number | null
+          rent_1br_usd?: number | null
           safety_score?: number | null
-          transport?: number | null
+          source_url?: string | null
+          transport_usd?: number | null
           weather_score?: number | null
         }
         Update: {
           city?: string
           country_id?: string
           created_at?: string
-          groceries?: number | null
+          groceries_usd?: number | null
+          healthcare_usd?: number | null
           id?: string
-          internet?: number | null
+          internet_usd?: number | null
+          last_verified_at?: string | null
+          lifestyle_index_0_100?: number | null
           lifestyle_score?: number | null
-          rent_1br?: number | null
+          rent_1br_usd?: number | null
           safety_score?: number | null
-          transport?: number | null
+          source_url?: string | null
+          transport_usd?: number | null
           weather_score?: number | null
         }
         Relationships: [
@@ -109,6 +121,8 @@ export type Database = {
           id: string
           iso2: string
           name: string
+          primary_city: string | null
+          program_status: string | null
           region: string | null
           slug: string
           updated_at: string
@@ -119,6 +133,8 @@ export type Database = {
           id?: string
           iso2: string
           name: string
+          primary_city?: string | null
+          program_status?: string | null
           region?: string | null
           slug: string
           updated_at?: string
@@ -129,6 +145,8 @@ export type Database = {
           id?: string
           iso2?: string
           name?: string
+          primary_city?: string | null
+          program_status?: string | null
           region?: string | null
           slug?: string
           updated_at?: string
@@ -179,33 +197,54 @@ export type Database = {
       eligibility: {
         Row: {
           additional_requirements: string | null
+          age_max: number | null
+          age_min: number | null
           created_at: string
+          education_required: boolean | null
+          employment_types_allowed: string[] | null
           id: string
-          income_amount: string
-          income_currency: string | null
+          income_min_amount: string
+          income_min_currency: string | null
           insurance: boolean | null
+          insurance_required: boolean | null
+          locale_notes_for_pk_in_bd: string | null
+          medical_required: boolean | null
           police_clearance: boolean | null
           program_id: string
           remote_work_proof: boolean | null
         }
         Insert: {
           additional_requirements?: string | null
+          age_max?: number | null
+          age_min?: number | null
           created_at?: string
+          education_required?: boolean | null
+          employment_types_allowed?: string[] | null
           id?: string
-          income_amount: string
-          income_currency?: string | null
+          income_min_amount: string
+          income_min_currency?: string | null
           insurance?: boolean | null
+          insurance_required?: boolean | null
+          locale_notes_for_pk_in_bd?: string | null
+          medical_required?: boolean | null
           police_clearance?: boolean | null
           program_id: string
           remote_work_proof?: boolean | null
         }
         Update: {
           additional_requirements?: string | null
+          age_max?: number | null
+          age_min?: number | null
           created_at?: string
+          education_required?: boolean | null
+          employment_types_allowed?: string[] | null
           id?: string
-          income_amount?: string
-          income_currency?: string | null
+          income_min_amount?: string
+          income_min_currency?: string | null
           insurance?: boolean | null
+          insurance_required?: boolean | null
+          locale_notes_for_pk_in_bd?: string | null
+          medical_required?: boolean | null
           police_clearance?: boolean | null
           program_id?: string
           remote_work_proof?: boolean | null
@@ -259,24 +298,33 @@ export type Database = {
         Row: {
           country_id: string
           created_at: string
+          double_tax_treaties_notes: string | null
           foreign_income_tax: boolean | null
           id: string
+          local_tax_notes: string | null
+          official_tax_link: string | null
           residency_rules: string | null
           tax_notes: string | null
         }
         Insert: {
           country_id: string
           created_at?: string
+          double_tax_treaties_notes?: string | null
           foreign_income_tax?: boolean | null
           id?: string
+          local_tax_notes?: string | null
+          official_tax_link?: string | null
           residency_rules?: string | null
           tax_notes?: string | null
         }
         Update: {
           country_id?: string
           created_at?: string
+          double_tax_treaties_notes?: string | null
           foreign_income_tax?: boolean | null
           id?: string
+          local_tax_notes?: string | null
+          official_tax_link?: string | null
           residency_rules?: string | null
           tax_notes?: string | null
         }
@@ -338,16 +386,63 @@ export type Database = {
         }
         Relationships: []
       }
+      verification: {
+        Row: {
+          created_at: string | null
+          id: string
+          last_verified_at: string | null
+          row_id: string
+          source_url_primary: string | null
+          source_url_secondary: string | null
+          status: string
+          table_name: string
+          verifier_notes: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          last_verified_at?: string | null
+          row_id: string
+          source_url_primary?: string | null
+          source_url_secondary?: string | null
+          status?: string
+          table_name: string
+          verifier_notes?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          last_verified_at?: string | null
+          row_id?: string
+          source_url_primary?: string | null
+          source_url_secondary?: string | null
+          status?: string
+          table_name?: string
+          verifier_notes?: string | null
+        }
+        Relationships: []
+      }
       visa_programs: {
         Row: {
           application_fee: string | null
+          application_fee_amount_max: number | null
+          application_fee_amount_min: number | null
+          application_fee_currency: string | null
           country_id: string
           created_at: string
+          dependant_rules: string | null
           duration: string
+          duration_months_max: number | null
+          duration_months_min: number | null
           family_allowed: boolean | null
           id: string
+          notes: string | null
+          official_portal_url: string | null
           overview: string | null
+          processing_days_max: number | null
+          processing_days_min: number | null
           processing_time: string | null
+          program_type: string | null
           renewal: boolean | null
           updated_at: string
           visa_name: string
@@ -355,13 +450,24 @@ export type Database = {
         }
         Insert: {
           application_fee?: string | null
+          application_fee_amount_max?: number | null
+          application_fee_amount_min?: number | null
+          application_fee_currency?: string | null
           country_id: string
           created_at?: string
+          dependant_rules?: string | null
           duration: string
+          duration_months_max?: number | null
+          duration_months_min?: number | null
           family_allowed?: boolean | null
           id?: string
+          notes?: string | null
+          official_portal_url?: string | null
           overview?: string | null
+          processing_days_max?: number | null
+          processing_days_min?: number | null
           processing_time?: string | null
+          program_type?: string | null
           renewal?: boolean | null
           updated_at?: string
           visa_name: string
@@ -369,13 +475,24 @@ export type Database = {
         }
         Update: {
           application_fee?: string | null
+          application_fee_amount_max?: number | null
+          application_fee_amount_min?: number | null
+          application_fee_currency?: string | null
           country_id?: string
           created_at?: string
+          dependant_rules?: string | null
           duration?: string
+          duration_months_max?: number | null
+          duration_months_min?: number | null
           family_allowed?: boolean | null
           id?: string
+          notes?: string | null
+          official_portal_url?: string | null
           overview?: string | null
+          processing_days_max?: number | null
+          processing_days_min?: number | null
           processing_time?: string | null
+          program_type?: string | null
           renewal?: boolean | null
           updated_at?: string
           visa_name?: string

@@ -13,7 +13,7 @@ interface FeaturedCountry {
   visa_programs: Array<{
     processing_time: string;
     eligibility: Array<{
-      income_amount: string;
+      income_min_amount: string;
     }>;
   }>;
 }
@@ -28,8 +28,8 @@ const FeaturedCountries = () => {
         .select(`
           *,
           visa_programs(
-            processing_time,
-            eligibility(income_amount)
+          processing_time,
+          eligibility(income_min_amount)
           )
         `)
         .order("name")
@@ -73,7 +73,7 @@ const FeaturedCountries = () => {
                     <div className="flex items-center gap-2 text-sm">
                       <DollarSign className="h-4 w-4 text-primary" />
                       <span className="text-muted-foreground">Income:</span>
-                      <span className="font-medium">{program?.eligibility?.[0]?.income_amount || "N/A"}</span>
+                      <span className="font-medium">{program?.eligibility?.[0]?.income_min_amount || "N/A"}</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm">
                       <Clock className="h-4 w-4 text-primary" />

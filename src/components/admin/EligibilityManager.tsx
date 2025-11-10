@@ -105,8 +105,8 @@ const EligibilityManager = () => {
 
     const payload = {
       program_id: formData.program_id,
-      income_amount: formData.income_amount,
-      income_currency: formData.income_currency,
+      income_min_amount: formData.income_amount,
+      income_min_currency: formData.income_currency,
       remote_work_proof: formData.remote_work_proof,
       insurance: formData.insurance,
       police_clearance: formData.police_clearance,
