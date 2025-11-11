@@ -1,10 +1,10 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import CountriesManager from "@/components/admin/CountriesManager";
 import VisaProgramsManager from "@/components/admin/VisaProgramsManager";
 import DocumentsManager from "@/components/admin/DocumentsManager";
@@ -18,6 +18,13 @@ import { Loader2 } from "lucide-react";
 
 const Admin = () => {
   const { user, isAdmin, loading } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && (!user || !isAdmin)) {
+      navigate("/auth");
+    }
+  }, [user, isAdmin, loading, navigate]);
 
   if (loading) {
     return (
@@ -27,55 +34,8 @@ const Admin = () => {
     );
   }
 
-  if (!user) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Header />
-        <main className="flex-1 flex items-center justify-center">
-          <Card className="max-w-md w-full mx-4">
-            <CardHeader>
-              <CardTitle>Authentication Required</CardTitle>
-              <CardDescription>
-                You must be logged in to access the admin panel.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex gap-3">
-              <Button asChild className="flex-1">
-                <Link to="/auth">Login</Link>
-              </Button>
-              <Button asChild variant="outline" className="flex-1">
-                <Link to="/">Go Home</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Header />
-        <main className="flex-1 flex items-center justify-center">
-          <Card className="max-w-md w-full mx-4">
-            <CardHeader>
-              <CardTitle>Access Denied</CardTitle>
-              <CardDescription>
-                You do not have permission to access the admin panel. Only users with the admin role can access this area.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button asChild className="w-full">
-                <Link to="/">Go Home</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </main>
-        <Footer />
-      </div>
-    );
+  if (!user || !isAdmin) {
+    return null;
   }
 
   return (

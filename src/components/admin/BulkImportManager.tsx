@@ -47,20 +47,10 @@ const BulkImportManager = () => {
 
   const importCountryBundle = async (bundle: CountryBundle) => {
     try {
-      // Validate HTTPS URLs
-      const validateUrl = (url: string | null | undefined) => {
-        if (!url) return true;
-        return url.startsWith('https://');
-      };
-
-      if (!validateUrl(bundle.program?.official_portal_url)) {
-        throw new Error('Official portal URL must be HTTPS');
-      }
-
-      // 1. Upsert country (by iso2)
+      // 1. Insert country
       const { data: countryData, error: countryError } = await supabase
         .from("countries")
-        .upsert({
+        .insert({
           name: bundle.country.name,
           iso2: bundle.country.iso2,
           flag: bundle.country.flag_url,
@@ -68,9 +58,6 @@ const BulkImportManager = () => {
           program_status: bundle.country.program_status,
           primary_city: bundle.country.primary_city,
           slug: bundle.country.name.toLowerCase().replace(/\s+/g, '-')
-        }, {
-          onConflict: 'iso2',
-          ignoreDuplicates: false
         })
         .select()
         .single();
@@ -78,84 +65,36 @@ const BulkImportManager = () => {
       if (countryError) throw countryError;
       const countryId = countryData.id;
 
-      // 2. Check for existing program to determine upsert
-      const { data: existingProgram } = await supabase
+      // 2. Insert visa program
+      const { data: programData, error: programError } = await supabase
         .from("visa_programs")
-        .select("id")
-        .eq("country_id", countryId)
-        .eq("program_type", bundle.program.program_type)
-        .maybeSingle();
+        .insert({
+          country_id: countryId,
+          visa_name: bundle.program.program_name,
+          visa_type: bundle.program.program_type,
+          program_type: bundle.program.program_type,
+          duration: `${bundle.program.duration_months_min}-${bundle.program.duration_months_max} months`,
+          duration_months_min: bundle.program.duration_months_min,
+          duration_months_max: bundle.program.duration_months_max,
+          renewal: bundle.program.renewal_available,
+          family_allowed: bundle.program.family_allowed,
+          dependant_rules: bundle.program.dependant_rules,
+          official_portal_url: bundle.program.official_portal_url,
+          application_fee: `${bundle.program.application_fee_currency} ${bundle.program.application_fee_amount_min}-${bundle.program.application_fee_amount_max}`,
+          application_fee_currency: bundle.program.application_fee_currency,
+          application_fee_amount_min: bundle.program.application_fee_amount_min,
+          application_fee_amount_max: bundle.program.application_fee_amount_max,
+          processing_time: `${bundle.program.processing_days_min}-${bundle.program.processing_days_max} days`,
+          processing_days_min: bundle.program.processing_days_min,
+          processing_days_max: bundle.program.processing_days_max,
+          notes: bundle.program.notes,
+          overview: bundle.program.notes
+        })
+        .select()
+        .single();
 
-      let programId: string;
-
-      if (existingProgram) {
-        // Update existing program
-        const { data: programData, error: programError } = await supabase
-          .from("visa_programs")
-          .update({
-            visa_name: bundle.program.program_name,
-            visa_type: bundle.program.program_type,
-            duration: `${bundle.program.duration_months_min}-${bundle.program.duration_months_max} months`,
-            duration_months_min: bundle.program.duration_months_min,
-            duration_months_max: bundle.program.duration_months_max,
-            renewal: bundle.program.renewal_available,
-            family_allowed: bundle.program.family_allowed,
-            dependant_rules: bundle.program.dependant_rules,
-            official_portal_url: bundle.program.official_portal_url,
-            application_fee: `${bundle.program.application_fee_currency} ${bundle.program.application_fee_amount_min}-${bundle.program.application_fee_amount_max}`,
-            application_fee_currency: bundle.program.application_fee_currency,
-            application_fee_amount_min: bundle.program.application_fee_amount_min,
-            application_fee_amount_max: bundle.program.application_fee_amount_max,
-            processing_time: `${bundle.program.processing_days_min}-${bundle.program.processing_days_max} days`,
-            processing_days_min: bundle.program.processing_days_min,
-            processing_days_max: bundle.program.processing_days_max,
-            notes: bundle.program.notes,
-            overview: bundle.program.notes
-          })
-          .eq("id", existingProgram.id)
-          .select()
-          .single();
-
-        if (programError) throw programError;
-        programId = programData.id;
-
-        // Delete and recreate child records for cleaner updates
-        await supabase.from("eligibility").delete().eq("program_id", programId);
-        await supabase.from("documents").delete().eq("program_id", programId);
-        await supabase.from("application_steps").delete().eq("program_id", programId);
-        await supabase.from("faqs").delete().eq("program_id", programId);
-      } else {
-        // Insert new program
-        const { data: programData, error: programError } = await supabase
-          .from("visa_programs")
-          .insert({
-            country_id: countryId,
-            visa_name: bundle.program.program_name,
-            visa_type: bundle.program.program_type,
-            program_type: bundle.program.program_type,
-            duration: `${bundle.program.duration_months_min}-${bundle.program.duration_months_max} months`,
-            duration_months_min: bundle.program.duration_months_min,
-            duration_months_max: bundle.program.duration_months_max,
-            renewal: bundle.program.renewal_available,
-            family_allowed: bundle.program.family_allowed,
-            dependant_rules: bundle.program.dependant_rules,
-            official_portal_url: bundle.program.official_portal_url,
-            application_fee: `${bundle.program.application_fee_currency} ${bundle.program.application_fee_amount_min}-${bundle.program.application_fee_amount_max}`,
-            application_fee_currency: bundle.program.application_fee_currency,
-            application_fee_amount_min: bundle.program.application_fee_amount_min,
-            application_fee_amount_max: bundle.program.application_fee_amount_max,
-            processing_time: `${bundle.program.processing_days_min}-${bundle.program.processing_days_max} days`,
-            processing_days_min: bundle.program.processing_days_min,
-            processing_days_max: bundle.program.processing_days_max,
-            notes: bundle.program.notes,
-            overview: bundle.program.notes
-          })
-          .select()
-          .single();
-
-        if (programError) throw programError;
-        programId = programData.id;
-      }
+      if (programError) throw programError;
+      const programId = programData.id;
 
       // 3. Insert eligibility
       if (bundle.eligibility) {
@@ -215,62 +154,25 @@ const BulkImportManager = () => {
         if (stepsError) throw stepsError;
       }
 
-      // 6. Upsert tax info
+      // 6. Insert tax info
       if (bundle.tax_info) {
-        if (bundle.tax_info.official_tax_link && !validateUrl(bundle.tax_info.official_tax_link)) {
-          throw new Error('Tax official link must be HTTPS');
-        }
-
-        // Check if tax info exists
-        const { data: existingTax } = await supabase
+        const { error: taxError } = await supabase
           .from("tax_rules")
-          .select("id")
-          .eq("country_id", countryId)
-          .maybeSingle();
+          .insert({
+            country_id: countryId,
+            foreign_income_tax: bundle.tax_info.foreign_income_tax_treatment?.toLowerCase().includes('required') || false,
+            tax_notes: bundle.tax_info.residency_rules,
+            residency_rules: bundle.tax_info.residency_rules,
+            double_tax_treaties_notes: bundle.tax_info.double_tax_treaties_notes,
+            local_tax_notes: bundle.tax_info.local_tax_notes,
+            official_tax_link: bundle.tax_info.official_tax_link
+          });
 
-        if (existingTax) {
-          const { error: taxError } = await supabase
-            .from("tax_rules")
-            .update({
-              foreign_income_tax: bundle.tax_info.foreign_income_tax_treatment?.toLowerCase().includes('required') || false,
-              tax_notes: bundle.tax_info.residency_rules,
-              residency_rules: bundle.tax_info.residency_rules,
-              double_tax_treaties_notes: bundle.tax_info.double_tax_treaties_notes,
-              local_tax_notes: bundle.tax_info.local_tax_notes,
-              official_tax_link: bundle.tax_info.official_tax_link
-            })
-            .eq("id", existingTax.id);
-
-          if (taxError) throw taxError;
-        } else {
-          const { error: taxError } = await supabase
-            .from("tax_rules")
-            .insert({
-              country_id: countryId,
-              foreign_income_tax: bundle.tax_info.foreign_income_tax_treatment?.toLowerCase().includes('required') || false,
-              tax_notes: bundle.tax_info.residency_rules,
-              residency_rules: bundle.tax_info.residency_rules,
-              double_tax_treaties_notes: bundle.tax_info.double_tax_treaties_notes,
-              local_tax_notes: bundle.tax_info.local_tax_notes,
-              official_tax_link: bundle.tax_info.official_tax_link
-            });
-
-          if (taxError) throw taxError;
-        }
+        if (taxError) throw taxError;
       }
 
-      // 7. Upsert cost of living (delete existing and insert new for this country)
+      // 7. Insert cost of living
       if (bundle.cost_of_living && bundle.cost_of_living.length > 0) {
-        // Validate source URLs
-        for (const col of bundle.cost_of_living) {
-          if (col.source_url && !validateUrl(col.source_url)) {
-            throw new Error(`Cost of living source URL must be HTTPS: ${col.source_url}`);
-          }
-        }
-
-        // Delete existing cost of living for this country
-        await supabase.from("cost_of_living").delete().eq("country_id", countryId);
-
         const colToInsert = bundle.cost_of_living.map((col) => ({
           country_id: countryId,
           city: col.city,
@@ -310,56 +212,25 @@ const BulkImportManager = () => {
         if (faqsError) throw faqsError;
       }
 
-      // 9. Upsert verification record
+      // 9. Insert verification record
       if (bundle.verification) {
-        if (bundle.verification.source_url_primary && !validateUrl(bundle.verification.source_url_primary)) {
-          throw new Error('Verification primary source URL must be HTTPS');
-        }
-        if (bundle.verification.source_url_secondary && !validateUrl(bundle.verification.source_url_secondary)) {
-          throw new Error('Verification secondary source URL must be HTTPS');
-        }
-
-        // Check if verification exists
-        const { data: existingVerification } = await supabase
+        const { error: verificationError } = await supabase
           .from("verification")
-          .select("id")
-          .eq("table_name", 'countries')
-          .eq("row_id", countryId)
-          .maybeSingle();
+          .insert({
+            table_name: 'countries',
+            row_id: countryId,
+            status: bundle.verification.status,
+            verifier_notes: bundle.verification.verifier_notes,
+            source_url_primary: bundle.verification.source_url_primary,
+            source_url_secondary: bundle.verification.source_url_secondary,
+            last_verified_at: new Date().toISOString()
+          });
 
-        if (existingVerification) {
-          const { error: verificationError } = await supabase
-            .from("verification")
-            .update({
-              status: bundle.verification.status,
-              verifier_notes: bundle.verification.verifier_notes,
-              source_url_primary: bundle.verification.source_url_primary,
-              source_url_secondary: bundle.verification.source_url_secondary,
-              last_verified_at: new Date().toISOString()
-            })
-            .eq("id", existingVerification.id);
-
-          if (verificationError) throw verificationError;
-        } else {
-          const { error: verificationError } = await supabase
-            .from("verification")
-            .insert({
-              table_name: 'countries',
-              row_id: countryId,
-              status: bundle.verification.status,
-              verifier_notes: bundle.verification.verifier_notes,
-              source_url_primary: bundle.verification.source_url_primary,
-              source_url_secondary: bundle.verification.source_url_secondary,
-              last_verified_at: new Date().toISOString()
-            });
-
-          if (verificationError) throw verificationError;
-        }
+        if (verificationError) throw verificationError;
       }
 
-      return { success: true, country: bundle.country.name, action: existingProgram ? 'updated' : 'created' };
+      return { success: true, country: bundle.country.name };
     } catch (error: any) {
-      console.error(`Failed to import ${bundle.country.name}:`, error);
       return { success: false, country: bundle.country.name, error: error.message };
     }
   };
@@ -511,27 +382,13 @@ const BulkImportManager = () => {
             <li>Currency fields must use ISO currency codes (USD, EUR, etc.)</li>
           </ul>
           
-          <h4>Upsert Rules:</h4>
-          <ul>
-            <li>Countries are upserted by <code>iso2</code> (2-letter country code)</li>
-            <li>Programs are upserted by <code>(country_id, program_type)</code></li>
-            <li>Existing child records (documents, steps, FAQs) are replaced on update</li>
-            <li>Cost of living and tax info are upserted per country</li>
-          </ul>
-          
           <h4>Data Validation:</h4>
           <ul>
             <li>ISO2 codes must be unique and 2 characters</li>
-            <li>All external URLs must use HTTPS protocol</li>
-            <li>Income amounts must be numeric (use null for unknown)</li>
-            <li>Currency codes must be ISO 4217 (USD, EUR, GBP, etc.)</li>
-            <li>Use <code>program_status="not_available"</code> with notes if no official program exists</li>
+            <li>Documents array must have at least 5 entries</li>
+            <li>Application steps must have at least 5 steps</li>
+            <li>Income amounts must be numeric</li>
           </ul>
-
-          <h4>Sample JSONL Line:</h4>
-          <pre className="bg-muted p-3 rounded text-xs overflow-x-auto">
-{`{"country":{"name":"Portugal","iso2":"PT","flag_url":"🇵🇹","region":"Europe","program_status":"active","primary_city":"Lisbon"},"program":{"program_name":"Digital Nomad Visa","program_type":"digital_nomad","duration_months_min":12,"duration_months_max":24,"renewal_available":true,"family_allowed":true,"dependant_rules":"Spouse and children allowed","official_portal_url":"https://www.vistos.mne.gov.pt/","application_fee_currency":"EUR","application_fee_amount_min":0,"application_fee_amount_max":0,"processing_days_min":60,"processing_days_max":120,"notes":"Example values; verify before publish."},"eligibility":{"income_min_currency":"EUR","income_min_amount":2800,"employment_types_allowed":["freelancer","employee"],"insurance_required":true,"police_clearance_required":true,"medical_required":false,"education_required":false,"age_min":null,"age_max":null,"locale_notes_for_pk_in_bd":"Easy English guidance for PK/IN/BD."},"documents":[{"name":"Passport","description":"Valid 6+ months","required":true}],"application_steps":[{"step_no":1,"title":"Open portal","description":"Create account","external_link":"https://example.com","expected_action":"create_account"}],"tax_info":{"residency_rules":"Summary","foreign_income_tax_treatment":"Not taxed","double_tax_treaties_notes":"Yes","local_tax_notes":"None","official_tax_link":"https://example.com"},"cost_of_living":[{"city":"Lisbon","rent_1br_usd":1200,"groceries_usd":300,"transport_usd":60,"internet_usd":30,"healthcare_usd":120,"lifestyle_index_0_100":78,"source_url":"https://example.com"}],"faqs":[{"question":"Can I bring family?","answer":"Yes"}],"verification":{"status":"verified","verifier_notes":"Seeded","source_url_primary":"https://example.com","source_url_secondary":"https://example.com"}}`}
-          </pre>
         </CardContent>
       </Card>
     </div>
