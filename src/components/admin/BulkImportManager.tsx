@@ -7,6 +7,108 @@ import { useToast } from "@/hooks/use-toast";
 import { Upload, FileJson, Loader2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { z } from "zod";
+
+// Validation schemas
+const httpsUrlSchema = z.string().url().refine(url => url.startsWith('https://'), {
+  message: "URL must use HTTPS protocol"
+});
+
+const countrySchema = z.object({
+  name: z.string().min(2).max(100),
+  iso2: z.string().length(2).toUpperCase(),
+  flag_url: httpsUrlSchema,
+  region: z.string().min(2).max(50),
+  program_status: z.enum(["active", "paused", "closed", "not_available"]).optional(),
+  primary_city: z.string().min(2).max(100).optional(),
+});
+
+const programSchema = z.object({
+  program_name: z.string().min(3).max(200),
+  program_type: z.string().min(2).max(100),
+  duration_months_min: z.number().int().positive().max(120),
+  duration_months_max: z.number().int().positive().max(120),
+  renewal_available: z.boolean().optional(),
+  family_allowed: z.boolean().optional(),
+  dependant_rules: z.string().max(1000).optional(),
+  official_portal_url: httpsUrlSchema,
+  application_fee_currency: z.string().length(3), // ISO 4217
+  application_fee_amount_min: z.number().min(0).max(1000000),
+  application_fee_amount_max: z.number().min(0).max(1000000),
+  processing_days_min: z.number().int().min(1).max(365),
+  processing_days_max: z.number().int().min(1).max(365),
+  notes: z.string().max(2000).optional(),
+});
+
+const eligibilitySchema = z.object({
+  income_min_amount: z.union([z.string(), z.number()]).transform(val => String(val)),
+  income_min_currency: z.string().length(3).optional(),
+  employment_types_allowed: z.array(z.string().max(100)).optional(),
+  insurance_required: z.boolean().optional(),
+  police_clearance_required: z.boolean().optional(),
+  medical_required: z.boolean().optional(),
+  education_required: z.boolean().optional(),
+  age_min: z.number().int().min(0).max(150).optional(),
+  age_max: z.number().int().min(0).max(150).optional(),
+  locale_notes_for_pk_in_bd: z.string().max(1000).optional(),
+});
+
+const documentSchema = z.object({
+  name: z.string().min(2).max(200),
+  description: z.string().max(1000).optional(),
+  required: z.boolean().optional(),
+  sample_url: z.union([httpsUrlSchema, z.literal("")]).optional(),
+});
+
+const stepSchema = z.object({
+  step_no: z.number().int().min(1).max(100),
+  title: z.string().min(3).max(200),
+  description: z.string().max(2000).optional(),
+  external_link: z.union([httpsUrlSchema, z.literal("")]).optional(),
+});
+
+const costOfLivingItemSchema = z.object({
+  city: z.string().min(2).max(100),
+  rent_1br_usd: z.number().int().min(0).max(100000).optional(),
+  groceries_usd: z.number().int().min(0).max(10000).optional(),
+  transport_usd: z.number().int().min(0).max(10000).optional(),
+  internet_usd: z.number().int().min(0).max(1000).optional(),
+  healthcare_usd: z.number().int().min(0).max(10000).optional(),
+  lifestyle_index_0_100: z.number().int().min(0).max(100).optional(),
+  source_url: z.union([httpsUrlSchema, z.literal("")]).optional(),
+});
+
+const taxInfoSchema = z.object({
+  foreign_income_tax_treatment: z.string().max(500).optional(),
+  residency_rules: z.string().max(2000).optional(),
+  double_tax_treaties_notes: z.string().max(1000).optional(),
+  local_tax_notes: z.string().max(1000).optional(),
+  official_tax_link: z.union([httpsUrlSchema, z.literal("")]).optional(),
+});
+
+const faqSchema = z.object({
+  question: z.string().min(5).max(500),
+  answer: z.string().min(5).max(2000),
+});
+
+const verificationSchema = z.object({
+  status: z.enum(["verified", "pending", "needs_review"]),
+  verifier_notes: z.string().max(1000).optional(),
+  source_url_primary: z.union([httpsUrlSchema, z.literal("")]).optional(),
+  source_url_secondary: z.union([httpsUrlSchema, z.literal("")]).optional(),
+});
+
+const countryBundleSchema = z.object({
+  country: countrySchema,
+  program: programSchema,
+  eligibility: eligibilitySchema,
+  documents: z.array(documentSchema).min(1).max(50),
+  application_steps: z.array(stepSchema).min(1).max(50),
+  tax_info: taxInfoSchema.optional(),
+  cost_of_living: z.array(costOfLivingItemSchema).optional(),
+  faqs: z.array(faqSchema).optional(),
+  verification: verificationSchema.optional(),
+});
 
 interface CountryBundle {
   country: {
@@ -36,13 +138,26 @@ const BulkImportManager = () => {
 
   const parseJSONL = (text: string): CountryBundle[] => {
     const lines = text.trim().split('\n');
-    return lines.map((line, index) => {
+    const bundles: CountryBundle[] = [];
+    
+    lines.forEach((line, index) => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      
       try {
-        return JSON.parse(line);
+        const parsed = JSON.parse(trimmed);
+        const validated = countryBundleSchema.parse(parsed);
+        bundles.push(validated as CountryBundle);
       } catch (error) {
-        throw new Error(`Invalid JSON on line ${index + 1}`);
+        if (error instanceof z.ZodError) {
+          const errorMessages = error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+          throw new Error(`Validation error on line ${index + 1}: ${errorMessages}`);
+        }
+        throw new Error(`JSON parse error on line ${index + 1}: ${error}`);
       }
     });
+    
+    return bundles;
   };
 
   const importCountryBundle = async (bundle: CountryBundle) => {
@@ -102,7 +217,7 @@ const BulkImportManager = () => {
           .from("eligibility")
           .insert({
             program_id: programId,
-            income_min_amount: bundle.eligibility.income_min_amount.toString(),
+            income_min_amount: bundle.eligibility.income_min_amount,
             income_min_currency: bundle.eligibility.income_min_currency,
             employment_types_allowed: bundle.eligibility.employment_types_allowed,
             remote_work_proof: bundle.eligibility.employment_types_allowed?.includes('freelancer'),
@@ -270,7 +385,6 @@ const BulkImportManager = () => {
           description: `${results.filter(r => r.success).length} succeeded, ${failedCountries.length} failed`,
           variant: "destructive"
         });
-        console.error("Failed imports:", failedCountries);
       } else {
         toast({
           title: "Bulk import completed successfully",
@@ -313,7 +427,7 @@ const BulkImportManager = () => {
             Bulk Import Countries (JSONL)
           </CardTitle>
           <CardDescription>
-            Import multiple countries with complete visa data using JSONL format. Each line should be a complete country bundle.
+            Import multiple countries with complete visa data using JSONL format. All data is validated before import.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -371,23 +485,23 @@ const BulkImportManager = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>Import Instructions</CardTitle>
+          <CardTitle>Import Instructions & Validation</CardTitle>
         </CardHeader>
         <CardContent className="prose prose-sm max-w-none">
-          <h4>JSONL Format Requirements:</h4>
+          <h4>Security & Validation:</h4>
           <ul>
-            <li>Each line must be a valid JSON object representing one country bundle</li>
-            <li>Required fields: country, program, eligibility, documents, application_steps</li>
-            <li>All URLs must be HTTPS from official sources</li>
-            <li>Currency fields must use ISO currency codes (USD, EUR, etc.)</li>
+            <li><strong>All URLs must use HTTPS</strong> - HTTP URLs will be rejected</li>
+            <li><strong>Currency codes validated</strong> - Must be exactly 3 characters (ISO 4217)</li>
+            <li><strong>Field length limits enforced</strong> - Prevents data corruption and DoS</li>
+            <li><strong>Type checking</strong> - All numeric fields validated for proper ranges</li>
           </ul>
           
-          <h4>Data Validation:</h4>
+          <h4>Data Requirements:</h4>
           <ul>
-            <li>ISO2 codes must be unique and 2 characters</li>
-            <li>Documents array must have at least 5 entries</li>
-            <li>Application steps must have at least 5 steps</li>
-            <li>Income amounts must be numeric</li>
+            <li>ISO2 codes must be unique and exactly 2 characters</li>
+            <li>At least 1 document and 1 application step required</li>
+            <li>Income amounts automatically converted to strings</li>
+            <li>Program durations limited to 120 months maximum</li>
           </ul>
         </CardContent>
       </Card>

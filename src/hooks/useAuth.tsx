@@ -48,7 +48,7 @@ export const useAuth = () => {
 
       setIsAdmin(!!data && !error);
     } catch (error) {
-      console.error("Error checking admin status:", error);
+      // Silent failure - don't leak information
       setIsAdmin(false);
     } finally {
       setLoading(false);
