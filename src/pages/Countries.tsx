@@ -3,11 +3,12 @@ import { useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import VisaEligibilityQuiz from "@/components/VisaEligibilityQuiz";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter, ArrowRight, DollarSign, Clock, Users } from "lucide-react";
+import { Search, ArrowRight, DollarSign, Clock, Users, ClipboardCheck } from "lucide-react";
 
 interface CountryData {
   id: string;
@@ -28,6 +29,7 @@ const Countries = () => {
   const [searchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
   const [countries, setCountries] = useState<CountryData[]>([]);
+  const [showQuiz, setShowQuiz] = useState(false);
   const [filters, setFilters] = useState({
     familyFriendly: false,
     lowIncome: false,
@@ -99,6 +101,15 @@ const Countries = () => {
 
             <div className="flex flex-wrap gap-3 mt-6">
               <Button
+                variant={showQuiz ? "default" : "outline"}
+                size="sm"
+                onClick={() => setShowQuiz(!showQuiz)}
+                className="border-primary/50"
+              >
+                <ClipboardCheck className="h-4 w-4 mr-2" />
+                Eligibility Quiz
+              </Button>
+              <Button
                 variant={filters.familyFriendly ? "default" : "outline"}
                 size="sm"
                 onClick={() => setFilters({ ...filters, familyFriendly: !filters.familyFriendly })}
@@ -123,6 +134,12 @@ const Countries = () => {
                 Fast Approval
               </Button>
             </div>
+
+            {showQuiz && (
+              <div className="mt-6">
+                <VisaEligibilityQuiz />
+              </div>
+            )}
           </div>
         </section>
 
