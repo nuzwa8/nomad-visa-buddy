@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { 
   DollarSign, 
   Clock, 
@@ -460,14 +461,20 @@ const CountryDetail = () => {
                   <CardHeader>
                     <CardTitle>Frequently Asked Questions</CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-6">
+                  <CardContent>
                     {country.faqs.length > 0 ? (
-                      country.faqs.map((faq, index) => (
-                        <div key={index} className="space-y-2">
-                          <h4 className="font-semibold">{faq.question}</h4>
-                          <p className="text-muted-foreground">{faq.answer}</p>
-                        </div>
-                      ))
+                      <Accordion type="single" collapsible className="w-full">
+                        {country.faqs.map((faq, index) => (
+                          <AccordionItem key={index} value={`faq-${index}`}>
+                            <AccordionTrigger className="text-left font-semibold">
+                              {faq.question}
+                            </AccordionTrigger>
+                            <AccordionContent className="text-muted-foreground">
+                              {faq.answer}
+                            </AccordionContent>
+                          </AccordionItem>
+                        ))}
+                      </Accordion>
                     ) : (
                       <p className="text-muted-foreground">No FAQs available yet.</p>
                     )}
