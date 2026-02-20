@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { taxRuleFormSchema, validateForm } from "@/lib/admin-validation";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -80,6 +81,12 @@ const TaxRulesManager = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const validationError = validateForm(taxRuleFormSchema, formData);
+    if (validationError) {
+      toast({ title: "Validation Error", description: validationError, variant: "destructive" });
+      return;
+    }
 
     const payload = {
       country_id: formData.country_id,

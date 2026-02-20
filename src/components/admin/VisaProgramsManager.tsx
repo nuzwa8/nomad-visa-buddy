@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { sanitizeError } from "@/lib/sanitize-error";
+import { visaProgramFormSchema, validateForm } from "@/lib/admin-validation";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -99,6 +100,12 @@ const VisaProgramsManager = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const validationError = validateForm(visaProgramFormSchema, formData);
+    if (validationError) {
+      toast({ title: "Validation Error", description: validationError, variant: "destructive" });
+      return;
+    }
 
     if (editingProgram) {
       const { error } = await supabase

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { documentFormSchema, validateForm } from "@/lib/admin-validation";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -101,6 +102,12 @@ const DocumentsManager = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const validationError = validateForm(documentFormSchema, formData);
+    if (validationError) {
+      toast({ title: "Validation Error", description: validationError, variant: "destructive" });
+      return;
+    }
 
     const payload = {
       program_id: formData.program_id,

@@ -4,8 +4,10 @@
  * generic, user-friendly messages.
  */
 export function sanitizeError(error: any): string {
-  // Log full error for debugging
-  console.error('Database error:', error);
+  // Only log full error details in development mode
+  if (import.meta.env.DEV) {
+    console.error('Database error:', error);
+  }
 
   if (!error) return 'An unexpected error occurred. Please try again.';
 
