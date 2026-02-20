@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { sanitizeError } from "@/lib/sanitize-error";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,7 +58,7 @@ const CountriesManager = () => {
     if (error) {
       toast({
         title: "Error fetching countries",
-        description: error.message,
+        description: sanitizeError(error),
         variant: "destructive",
       });
     } else {
@@ -77,7 +78,7 @@ const CountriesManager = () => {
       if (error) {
         toast({
           title: "Error updating country",
-          description: error.message,
+          description: sanitizeError(error),
           variant: "destructive",
         });
       } else {
@@ -92,7 +93,7 @@ const CountriesManager = () => {
       if (error) {
         toast({
           title: "Error adding country",
-          description: error.message,
+          description: sanitizeError(error),
           variant: "destructive",
         });
       } else {
@@ -112,7 +113,7 @@ const CountriesManager = () => {
     if (error) {
       toast({
         title: "Error deleting country",
-        description: error.message,
+        description: sanitizeError(error),
         variant: "destructive",
       });
     } else {

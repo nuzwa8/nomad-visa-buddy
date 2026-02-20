@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { sanitizeError } from "@/lib/sanitize-error";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -88,7 +89,7 @@ const VisaProgramsManager = () => {
     if (error) {
       toast({
         title: "Error fetching programs",
-        description: error.message,
+        description: sanitizeError(error),
         variant: "destructive",
       });
     } else {
@@ -108,7 +109,7 @@ const VisaProgramsManager = () => {
       if (error) {
         toast({
           title: "Error updating program",
-          description: error.message,
+          description: sanitizeError(error),
           variant: "destructive",
         });
       } else {
@@ -123,7 +124,7 @@ const VisaProgramsManager = () => {
       if (error) {
         toast({
           title: "Error adding program",
-          description: error.message,
+          description: sanitizeError(error),
           variant: "destructive",
         });
       } else {
@@ -143,7 +144,7 @@ const VisaProgramsManager = () => {
     if (error) {
       toast({
         title: "Error deleting program",
-        description: error.message,
+        description: sanitizeError(error),
         variant: "destructive",
       });
     } else {
