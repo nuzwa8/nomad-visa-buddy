@@ -8,6 +8,7 @@ import { Upload, FileJson, Loader2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { z } from "zod";
+import { sanitizeError } from "@/lib/sanitize-error";
 
 // Validation schemas
 const httpsUrlSchema = z.string().url().refine(url => url.startsWith('https://'), {
@@ -395,7 +396,7 @@ const BulkImportManager = () => {
     } catch (error: any) {
       toast({
         title: "Import failed",
-        description: error.message,
+        description: sanitizeError(error),
         variant: "destructive"
       });
     } finally {
