@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { sanitizeError } from "@/lib/sanitize-error";
+import { countryFormSchema, validateForm } from "@/lib/admin-validation";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +69,12 @@ const CountriesManager = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const validationError = validateForm(countryFormSchema, formData);
+    if (validationError) {
+      toast({ title: "Validation Error", description: validationError, variant: "destructive" });
+      return;
+    }
 
     if (editingCountry) {
       const { error } = await supabase
