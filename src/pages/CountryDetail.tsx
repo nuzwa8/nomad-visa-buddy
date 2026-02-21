@@ -19,6 +19,7 @@ import {
   CheckCircle2,
   Download
 } from "lucide-react";
+import { generateChecklistPdf } from "@/lib/generate-checklist-pdf";
 
 interface CountryData {
   id: string;
@@ -178,7 +179,12 @@ const CountryDetail = () => {
                   </a>
                 </Button>
               )}
-              <Button variant="outline" size="lg">
+              <Button variant="outline" size="lg" onClick={() => generateChecklistPdf({
+                countryName: country.name,
+                flag: country.flag,
+                visaName: program.visa_name,
+                documents: country.documents,
+              })}>
                 <Download className="h-4 w-4 mr-2" />
                 Download Checklist
               </Button>
@@ -444,7 +450,12 @@ const CountryDetail = () => {
                             </div>
                           ))}
                         </div>
-                        <Button className="w-full" variant="outline">
+                        <Button className="w-full" variant="outline" onClick={() => generateChecklistPdf({
+                          countryName: country.name,
+                          flag: country.flag,
+                          visaName: program.visa_name,
+                          documents: country.documents,
+                        })}>
                           <Download className="h-4 w-4 mr-2" />
                           Download Complete Checklist PDF
                         </Button>
