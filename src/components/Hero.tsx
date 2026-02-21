@@ -55,8 +55,8 @@ const Hero = () => {
             <Button variant="hero" size="lg" asChild>
               <a href="#countries">Explore Countries</a>
             </Button>
-            <Button variant="outline" size="lg">
-              Watch Demo
+            <Button variant="outline" size="lg" asChild>
+              <a href="#how-it-works">Watch Demo</a>
             </Button>
           </div>
         </div>
